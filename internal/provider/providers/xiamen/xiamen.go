@@ -122,6 +122,10 @@ func (p *XiamenProvider) ParseEPGResponse(data []byte, providerChannelID, channe
 			logger.Warn(errors.ErrProgramDateRangeProcess(err, channelID, date).Error())
 			continue
 		}
+		// 请求不带日期，返回的可能是别的日期的节目：截到 date 当天后起止倒置，丢弃
+		if !endTime.After(startTime) {
+			continue
+		}
 		result = append(result, &model.Program{
 			ChannelID:        channelID,
 			Title:            programData.Theme,

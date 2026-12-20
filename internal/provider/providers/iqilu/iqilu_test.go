@@ -73,3 +73,33 @@ func TestParseEPGResponseShortTimeFormat(t *testing.T) {
 		}
 	}
 }
+
+// 最后一个节目跨零点时截到当天结束；其余起止倒置或时长为 0 的当作脏数据丢弃
+func TestParseEPGResponseOvernight(t *testing.T) {
+	p, err := New(&model.ProviderConfig{ID: "iqilu"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, end := range []string{"00:20", "0:00", "00:00:00"} {
+		t.Run(end, func(t *testing.T) {
+			programs, err := p.(*IQiluProvider).ParseEPGResponse([]byte(`{"code":1,"data":{"infos":[
+				{"name":"倒置","start_time":"10:00","end_time":"09:00"},
+				{"name":"时长为 0","start_time":"11:00","end_time":"11:00"},
+				{"name":"A","start_time":"22:00","end_time":"23:30"},
+				{"name":"B","start_time":"23:30","end_time":"`+end+`"}]}}`), "30", "山东农科", "2026-12-20")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(programs) != 2 {
+				t.Fatalf("got %d programs, want 2", len(programs))
+			}
+			loc, _ := time.LoadLocation("Asia/Shanghai")
+			last := programs[1]
+			if last.Title != "B" ||
+				!last.StartTime.Equal(time.Date(2026, 12, 20, 23, 30, 0, 0, loc)) ||
+				!last.EndTime.Equal(time.Date(2026, 12, 20, 23, 59, 59, 0, loc)) {
+				t.Errorf("last program = %s-%s %q", last.StartTime, last.EndTime, last.Title)
+			}
+		})
+	}
+}
