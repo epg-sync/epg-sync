@@ -146,7 +146,7 @@ func (p *JspProvider) ParseEPGResponse(data []byte, providerChannelID, channelID
 			continue
 		}
 		if nextEndTime.IsZero() {
-			nextEndTime = time.Date(startTime.Year(), startTime.Month(), startTime.Day(), 23, 59, 59, 0, location).Add(24 * time.Hour)
+			nextEndTime = time.Date(startTime.Year(), startTime.Month(), startTime.Day(), 23, 59, 59, 0, location)
 		}
 
 		result = append(result, &model.Program{
@@ -157,6 +157,7 @@ func (p *JspProvider) ParseEPGResponse(data []byte, providerChannelID, channelID
 			OriginalTimezone: provider.UTC8Location,
 			ProviderID:       p.GetID(),
 		})
+		nextEndTime = startTime
 	}
 	slices.Reverse(result)
 	return result, nil

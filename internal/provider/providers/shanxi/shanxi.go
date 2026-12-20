@@ -139,12 +139,19 @@ func (p *ShanxiProvider) ParseEPGResponse(data []byte, providerChannelID, channe
 		return nil, err
 	}
 
-	for _, programData := range resp {
+	for i, programData := range resp {
 		start := fmt.Sprintf("%s %s", date, programData.Start)
 		end := fmt.Sprintf("%s %s", date, programData.End)
 		startTime, endTime, err := p.BaseProvider.ProcessProgramTimeRange(start, end, date, "2006-01-02 15:04", location)
 		if err != nil {
 			logger.Warn(errors.ErrProgramDateRangeProcess(err, channelID, date).Error())
+			continue
+		}
+		// 接口只给时刻：最后一个节目结束早于开始说明跨零点，截到当天结束；其余倒置的是脏数据
+		if i == len(resp)-1 && endTime.Before(startTime) {
+			endTime = provider.EndOfDay(startTime)
+		}
+		if !endTime.After(startTime) {
 			continue
 		}
 		result = append(result, &model.Program{

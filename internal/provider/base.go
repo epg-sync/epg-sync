@@ -395,6 +395,11 @@ func (p *BaseProvider) ProcessProgramTimeRangeFromTimestamp(startTimestamp, endT
 	return p.validateTimeRange(st, et, date, location)
 }
 
+// EndOfDay 返回 t 所在日期（按 t 自身的时区）的 23:59:59
+func EndOfDay(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 0, t.Location())
+}
+
 func parseTimestamp(timestamp int64) time.Time {
 	if timestamp > 9999999999 {
 		return time.UnixMilli(timestamp)

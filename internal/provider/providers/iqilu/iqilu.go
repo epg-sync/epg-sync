@@ -154,7 +154,7 @@ func (p *IQiluProvider) ParseEPGResponse(data []byte, providerChannelID, channel
 		return nil, err
 	}
 
-	for _, programData := range resp.Data.Infos {
+	for i, programData := range resp.Data.Infos {
 		startClock, startErr := normalizeClock(programData.StartTime)
 		endClock, endErr := normalizeClock(programData.EndTime)
 		if err := cmp.Or(startErr, endErr); err != nil {
@@ -169,7 +169,11 @@ func (p *IQiluProvider) ParseEPGResponse(data []byte, providerChannelID, channel
 			continue
 		}
 
-		if endTimeParsed.Before(startTimeParsed) || endTimeParsed.Equal(startTimeParsed) {
+		// 接口只给时刻：最后一个节目结束早于开始说明跨零点，截到当天结束；其余倒置的是脏数据
+		if i == len(resp.Data.Infos)-1 && endTimeParsed.Before(startTimeParsed) {
+			endTimeParsed = provider.EndOfDay(startTimeParsed)
+		}
+		if !endTimeParsed.After(startTimeParsed) {
 			continue
 		}
 

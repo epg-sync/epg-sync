@@ -115,6 +115,13 @@ func (p *IfengProvider) ParseEPGResponse(data []byte, providerChannelID, channel
 	if len(resp) == 0 {
 		return programs, nil
 	}
+
+	location, err := time.LoadLocation(provider.UTC8Location)
+	if err != nil {
+		logger.Warn(errors.ErrProgramLoadLocation(channelID, err).Error())
+		return nil, err
+	}
+
 	var nextEndTime time.Time
 	for i := len(resp) - 1; i >= 0; i-- {
 		programData := resp[i]
@@ -125,7 +132,7 @@ func (p *IfengProvider) ParseEPGResponse(data []byte, providerChannelID, channel
 		}
 
 		if nextEndTime.IsZero() {
-			nextEndTime = time.Date(startTime.Year(), startTime.Month(), startTime.Day(), 15, 59, 59, 0, time.UTC).Add(24 * time.Hour)
+			nextEndTime = provider.EndOfDay(startTime.In(location))
 		}
 
 		programs = append(programs, &model.Program{
